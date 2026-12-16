@@ -408,30 +408,37 @@ class CameraPlugin(QWidget):
 
 
     def shutdown(self):
-
         self.deleteOverlay(self.filter_overlay_label)
         self.deleteOverlay(self.filter_png_label)
+        self.filter_overlay_label = None
+        self.filter_png_label = None
 
-        self.mh_app.removeEventFilter(self.active_filter)
-        if self.active_filter.rubber_band:
-            self.active_filter.rubber_band.deleteLater()
-        self.active_filter = None
+        if getattr(self, "active_filter", None) is not None:
+            QApplication.instance().removeEventFilter(self.active_filter)
+            if self.active_filter.rubber_band:
+                self.active_filter.rubber_band.deleteLater()
+            self.active_filter = None
 
-        self.panel.close()
-        self.panel.deleteLater()
-        self.mainwindow.removeDockWidget(self.dock)
-        self.dock.close()
-        self.dock.deleteLater()
-        self.dock = None
+        if self.panel is not None:
+            self.panel.close()
+            self.panel.deleteLater()
+            self.panel = None
+
+        if self.dock is not None:
+            self.mainwindow.removeDockWidget(self.dock)
+            self.dock.close()
+            self.dock.deleteLater()
+            self.dock = None
 
     def initialize(self):
         """
         the initialize function for this dock panel
         """
         if self.pluginname in self.repo:
-            # if loaded second time
-            # Clean up old references just in case
-            self.shutdown()
+            # Shut down the PREVIOUS instance stored in repo, not self
+            self.repo[self.pluginname].shutdown()
+            self.repo.pop(self.pluginname, None)
+
 
         self.dock = QDockWidget("Camera Controls", self.mainwindow)
         self.dock.setObjectName("camera_controls_dock_widget")
